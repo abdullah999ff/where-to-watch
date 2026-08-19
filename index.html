@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Where to Watch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #000;
+      --surface: #1a1a1a;
+      --border: #27272a;
+      --text: #fff;
+      --muted: #767d88;
+      --silver: #c9ccd1;
+      --free: #cde7c1;
+      --paid: #fff;
+    }
+    html[data-theme="light"] {
+      --bg: #f6f4ef;
+      --surface: #fff;
+      --border: #d8d3c8;
+      --text: #141311;
+      --muted: #6b675f;
+      --silver: #3f3d38;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: var(--bg); color: var(--text); font-family: "DM Sans", system-ui, sans-serif; min-height: 100%; }
+    body { padding: 20px 20px 64px; }
+    header { display: flex; justify-content: space-between; gap: 16px; align-items: center; max-width: 1120px; margin: 0 auto 28px; }
+    .mark { font-size: 13px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+    .meta { display: flex; gap: 8px; align-items: center; }
+    select, input, button { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+    select, button { height: 40px; padding: 0 12px; }
+    button { cursor: pointer; }
+    button:hover, select:hover { border-color: #555; }
+    button.primary { background: #fff; color: #000; border-color: #fff; font-weight: 600; }
+    main { max-width: 1120px; margin: 0 auto; }
+    .search-wrap { position: relative; margin-bottom: 28px; }
+    #q { width: 100%; height: 52px; padding: 0 16px; font-size: 18px; letter-spacing: -0.16px; }
+    #q::placeholder { color: var(--muted); }
+    .hint { margin-top: 8px; color: var(--muted); font-size: 13px; }
+    .label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
+    .card { background: transparent; border: 0; padding: 0; text-align: left; width: 100%; }
+    .card img, .poster { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 8px; background: var(--surface); display: block; }
+    .card .t { margin-top: 8px; font-size: 14px; line-height: 1.25; }
+    .card .y { color: var(--muted); font-size: 13px; }
+    .detail { display: grid; grid-template-columns: 220px 1fr; gap: 28px; }
+    .detail h1 { font-size: 36px; font-weight: 400; letter-spacing: -0.9px; line-height: 1.05; }
+    .sub { color: var(--muted); margin: 8px 0 16px; font-size: 14px; }
+    .overview { color: var(--silver); max-width: 62ch; line-height: 1.45; margin-bottom: 28px; }
+    .group { margin-bottom: 22px; }
+    .sources { display: grid; gap: 8px; }
+    .src { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: inherit; text-decoration: none; }
+    .src:hover { border-color: #555; }
+    .src img { width: 28px; height: 28px; border-radius: 6px; background: #000; object-fit: contain; }
+    .src b { font-weight: 600; font-size: 14px; }
+    .src span { margin-left: auto; color: var(--muted); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .empty, .err { color: var(--muted); padding: 24px 0; }
+    html[data-theme="light"] button.primary { background: #141311; color: #fff; border-color: #141311; }
+    dialog { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 20px; width: min(440px, 92vw); }
+    dialog::backdrop { background: rgba(0,0,0,.7); }
+    dialog h2 { font-size: 20px; font-weight: 400; margin-bottom: 8px; }
+    dialog p, dialog ol { color: var(--muted); font-size: 14px; line-height: 1.45; margin-bottom: 12px; }
+    dialog ol { padding-left: 18px; }
+    dialog input { width: 100%; height: 40px; padding: 0 10px; margin: 8px 0 14px; }
+    dialog .row { display: flex; gap: 8px; justify-content: flex-end; }
+    .back { background: none; border: 0; color: var(--muted); padding: 0; height: auto; margin-bottom: 16px; }
+    @media (max-width: 720px) {
+      .detail { grid-template-columns: 1fr; }
+      .detail .poster { max-width: 180px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="mark">Where to Watch</div>
+    <div class="meta">
+      <select id="region" aria-label="Country"></select>
+      <button type="button" id="themeBtn">Light</button>
+      <button type="button" id="keyBtn">API key</button>
+    </div>
+  </header>
+  <main>
+    <div class="search-wrap">
+      <input id="q" type="search" placeholder="Search a movie name" autocomplete="off" />
+      <p class="hint">Official paid and free sources only. Not a pirate site.</p>
+    </div>
+    <div id="app"></div>
+  </main>
+
+  <dialog id="keyDialog">
+    <h2>TMDB API key</h2>
+    <p>Free. Needed to search movies and legal watch sources.</p>
+    <ol>
+      <li>Open <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a></li>
+      <li>Create a free account and request an API key</li>
+      <li>Paste the v3 API key here</li>
+    </ol>
+    <input id="keyInput" type="password" placeholder="Paste key" />
+    <div class="row">
+      <button type="button" id="keyCancel">Cancel</button>
+      <button type="button" class="primary" id="keySave">Save</button>
+    </div>
+  </dialog>
+
+  <script>
+    const IMG = "https://image.tmdb.org/t/p/";
+    const KEY = "wtw_tmdb_key";
+    const REG = "wtw_region";
+    const REGIONS = ["BD","US","IN","GB","CA","AU","DE","FR","JP","BR","AE","SG"];
+    const LINKS = {
+      8: (q) => `https://www.netflix.com/search?q=${q}`,
+      9: (q) => `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${q}`,
+      337: (q) => `https://www.disneyplus.com/search?q=${q}`,
+      1899: (q) => `https://www.max.com/search?q=${q}`,
+      350: (q) => `https://tv.apple.com/search?term=${q}`,
+      2: (q) => `https://tv.apple.com/search?term=${q}`,
+      3: (q) => `https://play.google.com/store/search?q=${q}&c=movies`,
+      192: (q) => `https://www.youtube.com/results?search_query=${q}+movie`,
+      188: (q) => `https://www.youtube.com/results?search_query=${q}+movie`,
+      73: (q) => `https://tubitv.com/search/${q}`,
+      300: (q) => `https://pluto.tv/search?searchTerm=${q}`,
+      386: (q) => `https://watch.peacocktv.com/search?q=${q}`,
+      531: (q) => `https://www.paramountplus.com/search/?q=${q}`,
+      15: (q) => `https://www.hulu.com/search?q=${q}`,
+      283: (q) => `https://www.crunchyroll.com/search?q=${q}`,
+      1796: (q) => `https://www.netflix.com/search?q=${q}`,
+      119: (q) => `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${q}`,
+      122: (q) => `https://www.hotstar.com/in/explore?search_query=${q}`,
+      220: (q) => `https://www.jiocinema.com/search/${q}`,
+      175: (q) => `https://www.netflix.com/bd/search?q=${q}`
+    };
+
+    const app = document.getElementById("app");
+    const qEl = document.getElementById("q");
+    const regionEl = document.getElementById("region");
+    const dialog = document.getElementById("keyDialog");
+    const keyInput = document.getElementById("keyInput");
+    let timer = null;
+    let view = "home";
+
+    REGIONS.forEach((c) => {
+      const o = document.createElement("option");
+      o.value = c; o.textContent = c;
+      regionEl.appendChild(o);
+    });
+    regionEl.value = localStorage.getItem(REG) || "BD";
+
+    function key() { return (localStorage.getItem(KEY) || "").trim(); }
+    function needKey() {
+      if (key()) return false;
+      dialog.showModal();
+      return true;
+    }
+    async function tmdb(path, params = {}) {
+      const k = key();
+      if (!k) throw new Error("Add a TMDB API key first.");
+      const u = new URL("https://api.themoviedb.org/3" + path);
+      u.searchParams.set("api_key", k);
+      Object.entries(params).forEach(([a,b]) => u.searchParams.set(a, b));
+      const r = await fetch(u);
+      if (!r.ok) throw new Error(r.status === 401 ? "API key is invalid." : "TMDB error " + r.status);
+      return r.json();
+    }
+    function poster(p, size = "w342") {
+      return p ? IMG + size + p : "";
+    }
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+    }
+    function hrefFor(provider, title, fallback) {
+      const fn = LINKS[provider.provider_id];
+      return fn ? fn(encodeURIComponent(title)) : fallback;
+    }
+    function renderSources(title, data) {
+      const region = regionEl.value;
+      const pack = (data.results && data.results[region]) || null;
+      if (!pack) return `<p class="empty">No official listings for ${region}. Try another country.</p>`;
+      const groups = [
+        ["Free", pack.free || []],
+        ["Free with ads", pack.ads || []],
+        ["Subscription", pack.flatrate || []],
+        ["Rent", pack.rent || []],
+        ["Buy", pack.buy || []]
+      ].filter(([, list]) => list.length);
+      if (!groups.length) return `<p class="empty">Listed, but no current official source in ${region}.</p>`;
+      return groups.map(([name, list]) => `
+        <section class="group">
+          <div class="label">${name}</div>
+          <div class="sources">
+            ${list.map((p) => `
+              <a class="src" target="_blank" rel="noopener" href="${esc(hrefFor(p, title, pack.link))}">
+                ${p.logo_path ? `<img alt="" src="${esc(poster(p.logo_path, "w92"))}">` : ""}
+                <b>${esc(p.provider_name)}</b>
+                <span>Open</span>
+              </a>`).join("")}
+          </div>
+        </section>`).join("");
+    }
+
+    function movieCard(m) {
+      return `<button class="card" data-id="${m.id}">
+        ${m.poster_path ? `<img alt="" src="${esc(poster(m.poster_path))}">` : `<div class="poster"></div>`}
+        <div class="t">${esc(m.title)}</div>
+        <div class="y">${esc((m.release_date || "").slice(0,4))}</div>
+      </button>`;
+    }
+
+    async function showHome(query) {
+      view = "home";
+      app.innerHTML = `<p class="empty">Loading…</p>`;
+      try {
+        const data = query
+          ? await tmdb("/search/movie", { query, include_adult: "false" })
+          : await tmdb("/trending/movie/week");
+        const list = data.results || [];
+        if (!list.length) { app.innerHTML = `<p class="empty">No movies found.</p>`; return; }
+        app.innerHTML = `<div class="label">${query ? "Results" : "Trending"}</div><div class="grid">${list.map(movieCard).join("")}</div>`;
+      } catch (e) {
+        app.innerHTML = `<p class="err">${esc(e.message)}</p>`;
+      }
+    }
+
+    async function showMovie(id) {
+      view = "movie";
+      app.innerHTML = `<p class="empty">Loading…</p>`;
+      try {
+        const [m, p] = await Promise.all([
+          tmdb("/movie/" + id),
+          tmdb("/movie/" + id + "/watch/providers")
+        ]);
+        const year = (m.release_date || "").slice(0,4);
+        const runtime = m.runtime ? m.runtime + " min" : "";
+        app.innerHTML = `
+          <button class="back" id="back">← Back</button>
+          <article class="detail">
+            ${m.poster_path ? `<img class="poster" alt="" src="${esc(poster(m.poster_path, "w500"))}">` : `<div class="poster"></div>`}
+            <div>
+              <h1>${esc(m.title)}</h1>
+              <div class="sub">${[year, runtime, (m.genres||[]).map(g=>g.name).join(", ")].filter(Boolean).join(" · ")}</div>
+              <p class="overview">${esc(m.overview || "")}</p>
+              <div class="label">Where to watch in ${regionEl.value}</div>
+              ${renderSources(m.title, p)}
+            </div>
+          </article>`;
+      } catch (e) {
+        app.innerHTML = `<p class="err">${esc(e.message)}</p>`;
+      }
+    }
+
+    app.addEventListener("click", (e) => {
+      const back = e.target.closest("#back");
+      if (back) { showHome(qEl.value.trim()); return; }
+      const card = e.target.closest(".card");
+      if (card) showMovie(card.dataset.id);
+    });
+    qEl.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!needKey()) showHome(qEl.value.trim());
+      }, 280);
+    });
+    regionEl.addEventListener("change", () => {
+      localStorage.setItem(REG, regionEl.value);
+      if (view === "home") showHome(qEl.value.trim());
+    });
+    const THEME = "wtw_theme";
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      localStorage.setItem(THEME, t);
+      const btn = document.getElementById("themeBtn");
+      if (btn) btn.textContent = t === "light" ? "Dark" : "Light";
+    }
+    applyTheme(localStorage.getItem(THEME) || "light");
+    document.getElementById("themeBtn").onclick = () => {
+      applyTheme(document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light");
+    };
+    document.getElementById("keyBtn").onclick = () => {
+      keyInput.value = key();
+      dialog.showModal();
+    };
+    document.getElementById("keyCancel").onclick = () => dialog.close();
+    document.getElementById("keySave").onclick = () => {
+      localStorage.setItem(KEY, keyInput.value.trim());
+      dialog.close();
+      showHome(qEl.value.trim());
+    };
+
+    if (!needKey()) showHome("");
+  </script>
+</body>
+</html>
